@@ -1,0 +1,488 @@
+{
+	"info": {
+		"_postman_id": "payment-system-api-collection",
+		"name": "Payment System API",
+		"description": "Complete API collection for the Laravel Payment System with Order Management, Payment Processing, Refunds, and Settlement Reports",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api/v1",
+			"type": "string"
+		},
+		{
+			"key": "user_id",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "user_token",
+			"value": "user-abc-123-xyz",
+			"type": "string",
+			"description": "User's unique token for idempotency key generation"
+		},
+		{
+			"key": "order_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "payment_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "idempotency_key",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Orders",
+			"item": [
+				{
+					"name": "Create Order",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Generate new idempotency key for each request",
+									"pm.collectionVariables.set('idempotency_key', pm.variables.replaceIn('{{$randomUUID}}'));"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.success && response.data && response.data.id) {",
+									"        pm.collectionVariables.set('order_id', response.data.id);",
+									"        console.log('Order ID saved:', response.data.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{idempotency_key}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"user_id\": {{user_id}},\n    \"items\": [\n        {\n            \"product_id\": 1,\n            \"quantity\": 2\n        },\n        {\n            \"product_id\": 2,\n            \"quantity\": 1\n        }\n    ],\n    \"metadata\": {\n        \"campaign\": \"summer_sale\",\n        \"source\": \"web\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/orders",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders"
+							]
+						},
+						"description": "Create a new order with multiple items. The idempotency key prevents duplicate order creation."
+					},
+					"response": []
+				},
+				{
+					"name": "List Orders",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/orders?user_id={{user_id}}&status=PENDING&page=1&per_page=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders"
+							],
+							"query": [
+								{
+									"key": "user_id",
+									"value": "{{user_id}}",
+									"description": "Filter by user ID (required)"
+								},
+								{
+									"key": "status",
+									"value": "PENDING",
+									"description": "Filter by status (optional)"
+								},
+								{
+									"key": "page",
+									"value": "1",
+									"description": "Page number"
+								},
+								{
+									"key": "per_page",
+									"value": "10",
+									"description": "Items per page"
+								}
+							]
+						},
+						"description": "List all orders for a specific user with optional status filter and pagination."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Order Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/orders/{{order_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"orders",
+								"{{order_id}}"
+							]
+						},
+						"description": "Retrieve detailed information about a specific order including items, payments, and refunds."
+					},
+					"response": []
+				}
+			],
+			"description": "Order management endpoints for creating and retrieving orders."
+		},
+		{
+			"name": "Payments",
+			"item": [
+				{
+					"name": "Authorize Payment",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Generate new idempotency key for each payment",
+									"pm.collectionVariables.set('idempotency_key', pm.variables.replaceIn('{{$randomUUID}}'));"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    if (response.success && response.data && response.data.id) {",
+									"        pm.collectionVariables.set('payment_id', response.data.id);",
+									"        console.log('Payment ID saved:', response.data.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{idempotency_key}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"order_id\": {{order_id}},\n    \"amount\": 19800,\n    \"currency\": \"MYR\",\n    \"payment_method\": \"credit_card\",\n    \"payment_details\": {\n        \"card_last4\": \"4242\",\n        \"card_brand\": \"visa\",\n        \"card_holder\": \"John Doe\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/payments",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments"
+							]
+						},
+						"description": "Authorize a payment for an order. Funds are held but not captured. Use idempotency key to prevent duplicate authorizations."
+					},
+					"response": []
+				},
+				{
+					"name": "Capture Payment",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Generate new idempotency key for capture",
+									"pm.collectionVariables.set('idempotency_key', pm.variables.replaceIn('{{$randomUUID}}'));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{idempotency_key}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 19800\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/{{payment_id}}/capture",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"{{payment_id}}",
+								"capture"
+							]
+						},
+						"description": "Capture an authorized payment. This transfers the funds from customer to merchant. Can capture partial amounts."
+					},
+					"response": []
+				},
+				{
+					"name": "Void Payment",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Generate new idempotency key for void",
+									"pm.collectionVariables.set('idempotency_key', pm.variables.replaceIn('{{$randomUUID}}'));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{idempotency_key}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Customer cancellation\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/payments/{{payment_id}}/void",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"payments",
+								"{{payment_id}}",
+								"void"
+							]
+						},
+						"description": "Void an authorized payment before capture. This releases the hold on customer funds."
+					},
+					"response": []
+				}
+			],
+			"description": "Payment processing endpoints for authorize, capture, and void operations."
+		},
+		{
+			"name": "Refunds",
+			"item": [
+				{
+					"name": "Create Refund",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Generate new idempotency key for refund",
+									"pm.collectionVariables.set('idempotency_key', pm.variables.replaceIn('{{$randomUUID}}'));"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{idempotency_key}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"payment_id\": {{payment_id}},\n    \"amount\": 9900,\n    \"reason\": \"Product defect\",\n    \"metadata\": {\n        \"support_ticket\": \"TICKET-12345\",\n        \"approved_by\": \"manager@example.com\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/refunds",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"refunds"
+							]
+						},
+						"description": "Create a refund for a captured payment. Supports partial and full refunds. Processes asynchronously via queue."
+					},
+					"response": []
+				}
+			],
+			"description": "Refund management endpoints for processing customer refunds."
+		},
+		{
+			"name": "Reports",
+			"item": [
+				{
+					"name": "Daily Settlement Report",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/reports/daily-settlement?date=2025-11-08",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"reports",
+								"daily-settlement"
+							],
+							"query": [
+								{
+									"key": "date",
+									"value": "2025-11-08",
+									"description": "Settlement date (YYYY-MM-DD format, defaults to today)"
+								}
+							]
+						},
+						"description": "Generate a daily settlement report showing all financial transactions for reconciliation. Includes captures, refunds, and net settlement amounts."
+					},
+					"response": []
+				}
+			],
+			"description": "Reporting endpoints for financial reconciliation and analytics."
+		},
+		{
+			"name": "Health Check",
+			"item": [
+				{
+					"name": "API Health",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:8000/api/health",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8000",
+							"path": [
+								"api",
+								"health"
+							]
+						},
+						"description": "Check API health status and connectivity."
+					},
+					"response": []
+				}
+			],
+			"description": "Health check and monitoring endpoints."
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	]
+}

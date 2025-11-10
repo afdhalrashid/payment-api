@@ -1,0 +1,12 @@
+# Storage directory structure
+storage/
+├── app/
+│   └── public/
+├── framework/
+│   ├── cache/
+│   ├── sessions/
+│   ├── testing/
+│   └── views/
+└── logs/
+    ├── laravel.log
+    └── laravel-json.log

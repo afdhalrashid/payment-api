@@ -1,0 +1,9 @@
+# Laravel Public Directory
+
+This directory contains the front controller (`index.php`) for the Laravel application.
+
+## Files
+- `index.php` - Application entry point
+
+## Security
+Keep your application files outside of this directory to prevent direct access.
